@@ -1,322 +1,71 @@
-# 🎭 GuessMe
+# GuessMe
 
-Frontend web do **GuessMe**, desenvolvido para permitir a interação do usuário com a inteligência artificial responsável pelo jogo de adivinhação de personagens.  
-A aplicação consome a **GuessMe API**, enviando perguntas, exibindo respostas e conduzindo o fluxo da partida em uma interface web moderna.
+Frontend do GuessMe, um jogo de investigação no navegador: uma IA escolhe em segredo um personagem e você descobre qual é fazendo perguntas de sim ou não, antes de gastar o limite de perguntas. A lógica do jogo e a integração com o Gemini ficam na [guessme-api](https://github.com/Daniel-Macedo-dev/guessme-api) (Java e Spring Boot). Este repositório é só a interface.
 
----
+O visual é o "Casefile Noir", escrito em CSS próprio, sem framework de UI.
 
-## 📌 Visão Geral
+## O que o app faz
 
-O **GuessMe** é a interface visual do jogo, criada para proporcionar uma experiência de interação simples e dinâmica entre o usuário e a IA.
+- Partida por categoria, com as categorias vindas da API. As perguntas recebem respostas SIM, NÃO, TALVEZ ou desconhecido, e o jogador pode pedir dicas.
+- Caderno de evidências: cada resposta vira confirmada, refutada ou inconclusiva, e as dicas entram como inteligência.
+- Arquivo de casos em `/archive`, com busca, filtros por categoria, período e dicas, ordenação, replay da conversa e indicação de retenção.
+- Portabilidade do arquivo: exportação de um caso em JSON ou SVG, exportação do arquivo completo e importação com validação, relatório de duplicados e de capacidade.
+- Estatísticas em `/stats`: distribuição de respostas, evidências, categorias e casos de destaque.
+- Patente de agente e conquistas, calculadas a partir dos casos resolvidos.
+- PWA instalável, com página offline e aviso de conexão.
+- Os casos e as estatísticas ficam no `localStorage` do navegador. Não há login nem conta.
 
-Com este frontend, o usuário pode:
+Rotas: `/`, `/game`, `/how-it-works`, `/stats` e `/archive`.
 
-- iniciar a experiência do jogo pela interface web
-- enviar perguntas para a API
-- visualizar as respostas geradas pela inteligência artificial
-- acompanhar o fluxo da partida de adivinhação de personagens
-- consumir os recursos disponibilizados pelo backend de forma integrada
+## Stack
 
----
+React 19, TypeScript, Vite 7, React Router 7, `vite-plugin-pwa`, ESLint e Playwright. Docker com nginx para servir o build.
 
-## 🧱 Tecnologias Utilizadas
+## Como rodar
 
-- **React 19**
-- **Vite 7**
-- **TypeScript**
-- **React Router DOM**
-- **CSS customizado** (sem framework — tema Casefile Noir)
-- **Inter + JetBrains Mono** (Google Fonts)
-- **ESLint**
-
----
-
-## 🏛️ Estrutura do Projeto
-
-O projeto foi construído como uma aplicação frontend moderna com Vite, utilizando React para a interface e integração com a API do jogo.
-
-### Estrutura base confirmada
-
-- `guessme/` — aplicação frontend principal
-- `src/` — código-fonte da interface
-- `package.json` — dependências e scripts do projeto
-- `vite.config.js` — configuração do Vite
-
----
-
-## 🚀 Funcionalidades
-
-- Interface web para interação com a inteligência artificial
-- Envio de perguntas para a GuessMe API
-- Exibição das respostas retornadas pela API
-- Controle do fluxo do jogo de adivinhação de personagens
-- Navegação entre telas com React Router DOM
-- Estrutura preparada para evolução da experiência do usuário
-
----
-
-## 🔄 Integração com a GuessMe API
-
-O frontend foi desenvolvido para consumir a **GuessMe API**, sendo responsável pela camada de interação com o usuário, enquanto a lógica principal do jogo e o processamento das respostas ficam no backend. 
-
----
-
-## ⚙️ Como Executar o Projeto
-
-### Pré-requisitos
-
-Antes de iniciar, tenha instalado:
-
-- **Node.js**
-- **npm**
-
-### 1. Clone o repositório
+Requisitos: Node.js e npm. A [guessme-api](https://github.com/Daniel-Macedo-dev/guessme-api) precisa estar rodando em `http://localhost:8080` (ela exige uma chave do Gemini); os testes E2E não precisam dela.
 
 ```bash
-git clone https://github.com/Daniel-Macedo-dev/GuessMe.git
-````
-
-### 2. Acesse a pasta do projeto
-
-```bash
-cd GuessMe/guessme
-```
-
-### 3. Instale as dependências
-
-```bash
+cd guessme
 npm install
+npm run dev        # http://localhost:5173
 ```
 
-### 4. Configure as variáveis de ambiente (opcional)
+A URL da API vem de `VITE_API_BASE_URL` (padrão `http://localhost:8080`). Ela é embutida no bundle em tempo de build; para outro valor, defina a variável antes de `npm run build`. Há um `.env.example` em `guessme/`.
 
-Copie o arquivo de exemplo e ajuste se necessário:
+| Script | Função |
+| --- | --- |
+| `npm run dev` | Servidor de desenvolvimento |
+| `npm run build` | Build de produção em `dist/` |
+| `npm run preview` | Serve o build localmente (use para testar o PWA) |
+| `npm run lint` | ESLint |
+| `npm run e2e` | Testes Playwright, com a API simulada via `page.route()` |
+| `npm run e2e:ui` | Playwright em modo interativo |
+| `npm run e2e:report` | Abre o último relatório HTML |
+| `npm run screenshots` | Gera as capturas em `visual-screenshots/` |
+| `npm run icons` | Regenera os ícones do PWA |
+
+Na primeira vez, instale o navegador do Playwright: `npx playwright install --with-deps chromium`.
+
+## Docker
+
+O `Dockerfile` da raiz compila o app e serve o resultado com nginx, com fallback para `index.html` para as rotas do React Router. `VITE_API_BASE_URL` é argumento de build:
 
 ```bash
-cp .env.example .env
+docker build --build-arg VITE_API_BASE_URL=http://localhost:8080 -t guessme-frontend .
+docker run --rm -p 4173:80 guessme-frontend      # http://localhost:4173
 ```
 
-| Variável            | Padrão                    | Descrição                        |
-|---------------------|---------------------------|----------------------------------|
-| `VITE_API_BASE_URL` | `http://localhost:8080`   | URL base da GuessMe API          |
+## Deploy estático
 
-> Se `VITE_API_BASE_URL` não estiver definida, o frontend usa `http://localhost:8080` automaticamente — configuração correta para rodar o backend localmente com as configurações padrão.
+`guessme/vercel.json` reescreve as rotas para o SPA. Na Vercel, use `guessme` como Root Directory e defina `VITE_API_BASE_URL` com a URL pública da API. O backend precisa liberar a origem do frontend em `CORS_ALLOWED_ORIGINS`.
 
-### 5. Execute em ambiente de desenvolvimento
+## CI
 
-```bash
-npm run dev
-```
+`.github/workflows/ci.yml` roda em push e pull request para `main`: `npm ci`, lint, build, testes E2E do Playwright e o build da imagem Docker (sem publicar).
 
-A aplicação será iniciada localmente pelo Vite.
+Mais detalhes (arquitetura, sistema visual, formato do JSON de exportação, checklist de QA) estão em [`guessme/README.md`](guessme/README.md).
 
----
+## Licença
 
-## 🏗️ Build de Produção
-
-Para gerar a build de produção:
-
-```bash
-npm run build
-```
-
-Para visualizar a build localmente:
-
-```bash
-npm run preview
-```
-
----
-
-## 🧪 Scripts Disponíveis
-
-| Script            | Descrição                                     |
-| ----------------- | --------------------------------------------- |
-| `npm run dev`     | Inicia o servidor de desenvolvimento com Vite |
-| `npm run build`   | Gera a build de produção                      |
-| `npm run preview` | Executa a pré-visualização da build           |
-| `npm run lint`    | Executa a análise de lint do projeto          |
-
-Esses scripts estão definidos no `package.json`.
-
----
-
-## 🔗 Integração Full-Stack (rodando localmente)
-
-Para rodar o frontend com o backend real da GuessMe API localmente:
-
-**Terminal 1 — backend (guessme-api):**
-
-```powershell
-cd guessme-api/guessme
-.\mvnw.cmd spring-boot:run
-# → http://localhost:8080
-```
-
-**Terminal 2 — frontend (GuessMe):**
-
-```bash
-cd GuessMe/guessme
-npm install
-npm run dev
-# → http://localhost:5173
-```
-
-> O CORS padrão do backend já aceita `http://localhost:5173`. Nenhuma configuração adicional é necessária para desenvolvimento local.
-
-### Smoke checklist local (full-stack)
-
-| Verificação | Ação | Resultado esperado |
-|---|---|---|
-| Backend ativo | `GET /api/game/health` | `{"status":"ok"}` |
-| Categorias carregadas | Abrir `/game` | Dropdown de domínio populado com 6 opções |
-| Início de sessão | Abrir `/game` | Mensagem de abertura do caso + chat ativo |
-| Pergunta normal | Enviar pergunta por texto ou chip | Bolha de resposta ("Sim" verde / "Não" vermelho / "Talvez" âmbar) |
-| Pergunta longa (301+ chars) | Digitar mais de 300 chars | Contador vermelho; botão Enviar desabilitado |
-| Cooldown (< 3 s) | Duas perguntas rápidas | Aviso âmbar "Aguarde alguns instantes…" |
-| Limite de perguntas | 50+ perguntas na mesma sessão | Aviso âmbar "Limite de perguntas atingido…" |
-| Pista | Clicar "Solicitar pista" | Bolha âmbar com texto de dica |
-| Sessão inválida | `POST /api/game/ask` com sessionId inexistente | Box de erro vermelho + botão "Novo caso" |
-| Gemini sem chave real | `/ask` ou `/hint` com `gemini.properties` contendo placeholder | Box de erro vermelho com `Erro da API Gemini (400): API key not valid…` |
-| Novo caso | Clicar "Novo caso" | Chat reinicia com nova mensagem de abertura |
-| Troca de categoria | Selecionar outro domínio | Chat reinicia na nova categoria |
-| Rota direta `/game` | Abrir diretamente no navegador | Renderiza corretamente (SPA routing) |
-| Rota direta `/how-it-works` | Abrir diretamente no navegador | Renderiza corretamente (SPA routing) |
-
-### Estados de erro esperados com `gemini.properties` placeholder
-
-Se `gemini.properties` contiver `YOUR_GEMINI_API_KEY_HERE` (valor padrão), o backend iniciará normalmente mas as chamadas a `/ask` e `/hint` retornarão:
-
-```
-Erro da API Gemini (400): API key not valid. Please pass a valid API key.
-```
-
-O frontend exibe esse erro em um box vermelho. Para usar o Gemini de verdade, substitua o placeholder pelo seu valor real em `guessme/src/main/resources/gemini.properties`.
-
-> **Nunca comite `gemini.properties` com a chave real.** O arquivo está listado no `.gitignore` e não deve ser incluído em commits.
-
----
-
-## 🧠 Objetivo do Projeto
-
-Este projeto foi desenvolvido com foco em:
-
-* prática de frontend moderno com React + Vite
-* integração entre frontend e backend orientado a IA
-* construção de experiência interativa para jogo web
-* organização de interface para consumo de API
-* composição de portfólio com projeto integrado
-
----
-
-## 🚀 Deploy em Produção
-
-### Checklist antes de publicar
-
-- [ ] Backend GuessMe API está rodando e acessível publicamente
-- [ ] `VITE_API_BASE_URL` aponta para a URL real do backend (ex: `https://sua-api.com`)
-- [ ] CORS no backend configurado para aceitar a origem do frontend (`CORS_ALLOWED_ORIGINS`)
-- [ ] `npm run build` passa sem erros antes do deploy
-- [ ] Pasta `dist/` publicada em um serviço de hospedagem estática
-
-### Build de produção
-
-```bash
-# 1. Defina a URL do backend
-echo "VITE_API_BASE_URL=https://sua-api.com" > .env
-
-# 2. Gere o build
-npm run build
-
-# 3. O build estático estará em: dist/
-```
-
-### Deploy na Vercel
-
-1. Acesse [vercel.com](https://vercel.com) e importe o repositório `GuessMe` do GitHub.
-2. Em **Root Directory**, defina `guessme` (onde está o `package.json`).
-3. Framework Preset: **Vite** (detectado automaticamente).
-4. Build Command: `npm run build`
-5. Output Directory: `dist`
-6. Em **Environment Variables**, adicione:
-
-| Variável            | Valor                                                    |
-|---------------------|----------------------------------------------------------|
-| `VITE_API_BASE_URL` | URL real do backend (ex: `https://minha-api.onrender.com`) |
-
-> `VITE_API_BASE_URL` é embutida no bundle em **tempo de build** pelo Vite. Qualquer alteração exige um novo deploy.
-
-7. O arquivo `vercel.json` (em `guessme/`) configura rewrites para SPA routing:
-   - `/game` e `/how-it-works` abertos diretamente no navegador funcionam corretamente.
-   - Sem esse arquivo, o Vercel retornaria 404 para rotas client-side acessadas diretamente.
-
-### Notas por plataforma
-
-**Netlify / GitHub Pages**
-
-Conecte o repositório e configure `VITE_API_BASE_URL` nas configurações do projeto antes de acionar o build. Para Netlify, adicione um arquivo `_redirects` em `public/` com `/* /index.html 200` para SPA routing.
-
-**VPS / servidor próprio**
-
-Sirva o conteúdo de `dist/` com qualquer servidor HTTP estático (Nginx, Apache, `serve`, etc.). Configure `VITE_API_BASE_URL` como variável de build.
-
-> **Atenção:** a variável `VITE_API_BASE_URL` é embutida em tempo de build pelo Vite. Alterar a variável exige um novo `npm run build`.
-
----
-
-## 🐳 Docker
-
-> **Atenção:** `VITE_API_BASE_URL` é embutida no bundle em **tempo de build** pelo Vite.
-> É necessário passar o valor correto como argumento de build — não é possível alterá-lo em tempo de execução.
-
-### Build da imagem
-
-```bash
-# Desenvolvimento local (padrão: http://localhost:8080)
-docker build -t guessme-frontend:local .
-
-# Produção (substitua pela URL real do backend)
-docker build --build-arg VITE_API_BASE_URL=https://sua-api.com -t guessme-frontend:prod .
-```
-
-### Executar o container
-
-```bash
-docker run --rm -p 4173:80 guessme-frontend:local
-# Acesse em http://localhost:4173
-```
-
-### nginx e SPA routing
-
-O container usa um `nginx.conf` customizado com `try_files $uri $uri/ /index.html`, garantindo que o React Router DOM controle a navegação mesmo em acesso direto por URL:
-
-- `/` → Home
-- `/game` → Game
-- `/how-it-works` → HowItWorks
-
-Assets estáticos (`/assets/`, `/favicon.ico`) são servidos diretamente pelo nginx.
-
----
-
-## ⚙️ CI (GitHub Actions)
-
-O repositório possui um workflow em `.github/workflows/ci.yml` que executa automaticamente em push e pull request para `main`:
-
-- configura Node 22 com cache npm
-- instala dependências com `npm ci`
-- executa `npm run lint`
-- executa `npm run build` (sem credenciais de API — build usa fallback para `http://localhost:8080`)
-- configura Docker Buildx e valida o build da imagem frontend com `VITE_API_BASE_URL=http://localhost:8080`
-- imagens **não são publicadas** em nenhum registry
-
----
-
-## 🔗 Projeto Relacionado
-
-Este frontend foi criado para funcionar em conjunto com a **GuessMe API**, responsável por processar as perguntas do usuário e retornar as respostas da inteligência artificial.
-
----
-
-## 📄 Licença
-
-Este projeto está licenciado sob a **MIT License**.
+MIT. Veja [LICENSE](LICENSE).
