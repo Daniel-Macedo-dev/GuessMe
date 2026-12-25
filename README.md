@@ -4,6 +4,12 @@ Frontend do GuessMe, um jogo de investigação no navegador: uma IA escolhe em s
 
 O visual é o "Casefile Noir", escrito em CSS próprio, sem framework de UI.
 
+![Partida em andamento: perguntas com respostas SIM, NÃO e TALVEZ ao lado do Caderno de Evidências](docs/imagens/partida.png)
+
+![Tela inicial do GuessMe, com o botão para abrir um caso e a ficha do caso](docs/imagens/inicio.png)
+
+As imagens vêm das capturas de `npm run screenshots`, com a API simulada (a primeira foi recortada).
+
 ## O que o app faz
 
 - Partida por categoria, com as categorias vindas da API. As perguntas recebem respostas SIM, NÃO, TALVEZ ou desconhecido, e o jogador pode pedir dicas.
