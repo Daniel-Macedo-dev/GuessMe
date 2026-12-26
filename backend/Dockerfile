@@ -1,8 +1,8 @@
 FROM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /build
-COPY guessme/pom.xml .
+COPY pom.xml .
 RUN mvn dependency:go-offline -B --no-transfer-progress
-COPY guessme/src ./src
+COPY src ./src
 RUN mvn package -DskipTests -B --no-transfer-progress
 
 FROM eclipse-temurin:21-jre AS runtime

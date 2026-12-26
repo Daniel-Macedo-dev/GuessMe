@@ -1,5 +1,5 @@
 .git
 .claude
-guessme/.idea
-guessme/target
-guessme/*.iml
+.idea
+target
+*.iml
