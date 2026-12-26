@@ -6,8 +6,8 @@ GuessMe is a browser-based investigation game with a custom Casefile Noir visual
 
 Built as a portfolio project demonstrating: AI-powered game mechanics, handcrafted CSS design system, resilient full-stack API integration, and production-quality E2E coverage.
 
-- **Frontend:** React 19, TypeScript, Vite 7, custom CSS — this repo
-- **Backend API:** Java + Spring Boot + Gemini — [guessme-api](https://github.com/Daniel-Macedo-dev/guessme-api)
+- **Frontend:** React 19, TypeScript, Vite 7, custom CSS — this folder
+- **Backend API:** Java + Spring Boot + Gemini — [`backend/`](../backend)
 
 ---
 
@@ -75,19 +75,19 @@ Modal and prompt routes capture the viewport instead of the full page because fi
 ### Prerequisites
 
 - Node.js ≥ 18
-- The backend API running locally at `http://localhost:8080` — see [guessme-api](https://github.com/Daniel-Macedo-dev/guessme-api) for setup (requires a Gemini API key)
+- The backend API running locally at `http://localhost:8080` — see [`backend/README.md`](../backend/README.md) for setup (requires a Gemini API key)
 
 ### Install and run
 
 ```bash
-cd guessme
+cd frontend
 npm install
 npm run dev       # http://localhost:5173
 ```
 
 ### Environment variable
 
-Create `guessme/.env.local` to point at your backend:
+Create `frontend/.env.local` to point at your backend:
 
 ```
 VITE_API_BASE_URL=http://localhost:8080
@@ -114,7 +114,7 @@ npm run icons          # regenerate PWA icon PNGs from public/icons/icon.svg
 ## Architecture
 
 ```
-guessme/
+frontend/
 ├── index.html                  # Document shell — title, favicon, OG, fonts
 ├── src/
 │   ├── app/                    # Entry point (main.tsx, router setup)

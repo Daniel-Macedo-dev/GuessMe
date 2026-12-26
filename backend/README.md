@@ -247,8 +247,8 @@ Quando o jogador acerta, `success` é `true` e `character` contém os dados do p
 ### 1. Clone o repositório
 
 ```bash
-git clone https://github.com/Daniel-Macedo-dev/guessme-api.git
-cd guessme-api/guessme
+git clone https://github.com/Daniel-Macedo-dev/GuessMe.git
+cd GuessMe/backend
 ```
 
 ### 2. Configure as credenciais (obrigatório: Gemini / opcional: Google Image Search)
@@ -258,7 +258,7 @@ As chaves de API **não são commitadas**. Você tem duas opções equivalentes:
 #### Opção A — arquivos `.properties` locais (recomendado para desenvolvimento)
 
 ```bash
-# dentro de guessme/src/main/resources/
+# dentro de backend/src/main/resources/
 cp gemini.properties.example gemini.properties
 cp google.properties.example google.properties
 ```
@@ -430,8 +430,8 @@ Use-o para verificar se o serviço está operacional.
 ### Deploy no Render (Web Service)
 
 1. Acesse [render.com](https://render.com) e crie um **Web Service**.
-2. Conecte o repositório `guessme-api` ao GitHub.
-3. Em **Environment**, selecione **Docker** — o Render usará o `Dockerfile` do repositório.
+2. Conecte o repositório `GuessMe` ao GitHub e defina **Root Directory** como `backend`.
+3. Em **Environment**, selecione **Docker** — o Render usará o `Dockerfile` de `backend/`.
 4. Branch: `main`.
 5. Configure as variáveis de ambiente no painel do Render:
 
@@ -471,7 +471,7 @@ Ou empacote com `mvn package` e execute o JAR gerado:
 ```bash
 GEMINI_API_KEY="sua-chave" \
 CORS_ALLOWED_ORIGINS="https://seu-frontend.com" \
-java -jar guessme/target/guessme-*.jar
+java -jar target/guessme-*.jar
 ```
 
 ---
@@ -479,6 +479,8 @@ java -jar guessme/target/guessme-*.jar
 ## 🐳 Docker
 
 ### Build da imagem
+
+Dentro de `backend/`:
 
 ```bash
 docker build -t guessme-api:local .
@@ -516,10 +518,10 @@ GET /api/game/health  →  {"status":"ok"}
 
 ## ⚙️ CI (GitHub Actions)
 
-O repositório possui um workflow em `.github/workflows/ci.yml` que executa automaticamente em push e pull request para `main`:
+O workflow `.github/workflows/backend.yml` roda em push e pull request para `main` quando algo em `backend/` muda:
 
 - configura Java 21 (Temurin) com cache Maven
-- executa `./mvnw test` a partir do diretório `guessme/`
+- executa `./mvnw test` a partir do diretório `backend/`
 - testes passam sem credenciais reais (Gemini e Google são mockados)
 - configura Docker Buildx e valida o build da imagem backend
 - imagens **não são publicadas** em nenhum registry
@@ -528,14 +530,14 @@ O repositório possui um workflow em `.github/workflows/ci.yml` que executa auto
 
 ## 🔗 Integração Full-Stack
 
-**Frontend do ecossistema:** [Daniel-Macedo-dev/GuessMe](https://github.com/Daniel-Macedo-dev/GuessMe)
+**Frontend:** pasta [`frontend/`](../frontend) deste repositório.
 
 ### Rodando localmente (backend + frontend simultaneamente)
 
 **Terminal 1 — backend:**
 
 ```powershell
-cd guessme-api/guessme
+cd GuessMe/backend
 .\mvnw.cmd spring-boot:run
 # → http://localhost:8080
 ```
@@ -543,7 +545,7 @@ cd guessme-api/guessme
 **Terminal 2 — frontend:**
 
 ```bash
-cd GuessMe/guessme
+cd GuessMe/frontend
 npm install
 npm run dev
 # → http://localhost:5173
