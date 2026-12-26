@@ -1,0 +1,20 @@
+services:
+  backend:
+    build: ./backend
+    ports:
+      - "8080:8080"
+    environment:
+      # Repassadas do seu shell (ou de um arquivo .env na raiz) só quando definidas.
+      - GEMINI_API_KEY
+      - GEMINI_MODEL
+      - GOOGLE_API_KEY
+      - GOOGLE_SEARCH_CX
+      - CORS_ALLOWED_ORIGINS=http://localhost:4173
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: http://localhost:8080
+    ports:
+      - "4173:80"

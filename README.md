@@ -1,6 +1,6 @@
 # GuessMe
 
-Frontend do GuessMe, um jogo de investigação no navegador: uma IA escolhe em segredo um personagem e você descobre qual é fazendo perguntas de sim ou não, antes de gastar o limite de perguntas. A lógica do jogo e a integração com o Gemini ficam na [guessme-api](https://github.com/Daniel-Macedo-dev/guessme-api) (Java e Spring Boot). Este repositório é só a interface.
+Jogo de investigação no navegador: uma IA escolhe em segredo um personagem e você descobre qual é fazendo perguntas de sim ou não, antes de gastar o limite de perguntas. O repositório tem as duas partes do projeto: a interface web (`frontend/`) e a API que conduz a partida e fala com o Gemini (`backend/`).
 
 O visual é o "Casefile Noir", escrito em CSS próprio, sem framework de UI.
 
@@ -10,67 +10,104 @@ O visual é o "Casefile Noir", escrito em CSS próprio, sem framework de UI.
 
 As imagens vêm das capturas de `npm run screenshots`, com a API simulada (a primeira foi recortada).
 
-## O que o app faz
+## O que o projeto faz
 
-- Partida por categoria, com as categorias vindas da API. As perguntas recebem respostas SIM, NÃO, TALVEZ ou desconhecido, e o jogador pode pedir dicas.
+- Partida por categoria: Geral, Anime, Games, Filmes, Séries e Quadrinhos. As perguntas recebem respostas SIM, NÃO, TALVEZ ou desconhecido, e o jogador pode pedir dicas.
 - Caderno de evidências: cada resposta vira confirmada, refutada ou inconclusiva, e as dicas entram como inteligência.
 - Arquivo de casos em `/archive`, com busca, filtros por categoria, período e dicas, ordenação, replay da conversa e indicação de retenção.
 - Portabilidade do arquivo: exportação de um caso em JSON ou SVG, exportação do arquivo completo e importação com validação, relatório de duplicados e de capacidade.
-- Estatísticas em `/stats`: distribuição de respostas, evidências, categorias e casos de destaque.
-- Patente de agente e conquistas, calculadas a partir dos casos resolvidos.
+- Estatísticas em `/stats`, patente de agente e conquistas, calculadas a partir dos casos resolvidos.
 - PWA instalável, com página offline e aviso de conexão.
 - Os casos e as estatísticas ficam no `localStorage` do navegador. Não há login nem conta.
+- A API mantém as partidas em memória, com limite de sessões, de perguntas e de dicas e intervalo mínimo entre pedidos. Reiniciar o processo encerra as partidas em andamento.
 
-Rotas: `/`, `/game`, `/how-it-works`, `/stats` e `/archive`.
+Rotas do app: `/`, `/game`, `/how-it-works`, `/stats` e `/archive`.
+
+## Estrutura
+
+```
+frontend/             app React + Vite (package.json, src/, tests/, Dockerfile)
+backend/              API Spring Boot (pom.xml, src/, Dockerfile)
+docs/imagens/         capturas usadas neste README
+docker-compose.yml    sobe os dois em contêineres
+.github/workflows/    um workflow para cada lado
+```
 
 ## Stack
 
-React 19, TypeScript, Vite 7, React Router 7, `vite-plugin-pwa`, ESLint e Playwright. Docker com nginx para servir o build.
+- **Frontend:** React 19, TypeScript, Vite 7, React Router 7, `vite-plugin-pwa`, ESLint e Playwright; nginx na imagem Docker.
+- **Backend:** Java 21, Spring Boot 3.5, Spring WebFlux (`WebClient`), Lombok, Maven (wrapper incluído) e a API do Google Gemini.
 
 ## Como rodar
 
-Requisitos: Node.js e npm. A [guessme-api](https://github.com/Daniel-Macedo-dev/guessme-api) precisa estar rodando em `http://localhost:8080` (ela exige uma chave do Gemini); os testes E2E não precisam dela.
+Requisitos: Node.js com npm e JDK 21. Para jogar é preciso uma chave do Gemini; sem ela a API sobe e lista as categorias, mas perguntas e dicas respondem com erro.
+
+Terminal 1, a API em `http://localhost:8080`:
 
 ```bash
-cd guessme
+cd backend
+export GEMINI_API_KEY=...        # PowerShell: $env:GEMINI_API_KEY = "..."
+./mvnw spring-boot:run           # Windows: .\mvnw.cmd spring-boot:run
+```
+
+Terminal 2, a interface em `http://localhost:5173`:
+
+```bash
+cd frontend
 npm install
-npm run dev        # http://localhost:5173
+npm run dev
 ```
 
-A URL da API vem de `VITE_API_BASE_URL` (padrão `http://localhost:8080`). Ela é embutida no bundle em tempo de build; para outro valor, defina a variável antes de `npm run build`. Há um `.env.example` em `guessme/`.
-
-| Script | Função |
-| --- | --- |
-| `npm run dev` | Servidor de desenvolvimento |
-| `npm run build` | Build de produção em `dist/` |
-| `npm run preview` | Serve o build localmente (use para testar o PWA) |
-| `npm run lint` | ESLint |
-| `npm run e2e` | Testes Playwright, com a API simulada via `page.route()` |
-| `npm run e2e:ui` | Playwright em modo interativo |
-| `npm run e2e:report` | Abre o último relatório HTML |
-| `npm run screenshots` | Gera as capturas em `visual-screenshots/` |
-| `npm run icons` | Regenera os ícones do PWA |
-
-Na primeira vez, instale o navegador do Playwright: `npx playwright install --with-deps chromium`.
-
-## Docker
-
-O `Dockerfile` da raiz compila o app e serve o resultado com nginx, com fallback para `index.html` para as rotas do React Router. `VITE_API_BASE_URL` é argumento de build:
+### Com Docker
 
 ```bash
-docker build --build-arg VITE_API_BASE_URL=http://localhost:8080 -t guessme-frontend .
-docker run --rm -p 4173:80 guessme-frontend      # http://localhost:4173
+export GEMINI_API_KEY=...        # ou um arquivo .env na raiz (ignorado pelo Git)
+docker compose up --build
 ```
 
-## Deploy estático
+A interface fica em `http://localhost:4173` e a API em `http://localhost:8080`.
 
-`guessme/vercel.json` reescreve as rotas para o SPA. Na Vercel, use `guessme` como Root Directory e defina `VITE_API_BASE_URL` com a URL pública da API. O backend precisa liberar a origem do frontend em `CORS_ALLOWED_ORIGINS`.
+## Variáveis de ambiente
+
+| Variável | Lado | Obrigatória | Padrão |
+| --- | --- | --- | --- |
+| `GEMINI_API_KEY` | backend | para perguntas e dicas | nenhum |
+| `GEMINI_MODEL` | backend | não | `gemini-2.0-flash-lite` |
+| `GOOGLE_API_KEY` | backend | não (imagem do personagem) | nenhum |
+| `GOOGLE_SEARCH_CX` | backend | não (imagem do personagem) | nenhum |
+| `PORT` ou `SERVER_PORT` | backend | não | `8080` |
+| `CORS_ALLOWED_ORIGINS` | backend | não | `http://localhost:5173` (no compose, `http://localhost:4173`) |
+| `VITE_API_BASE_URL` | frontend, em tempo de build | não | `http://localhost:8080` |
+
+A URL da API é embutida no bundle pelo `npm run build`; há um exemplo em `frontend/.env.example`.
+
+Em desenvolvimento, as chaves também podem ficar em `gemini.properties` e `google.properties` (há arquivos `.example` em `backend/src/main/resources/`). Esses arquivos são ignorados pelo Git, mas o build do Docker os copiaria para a imagem: para usar Docker, prefira as variáveis de ambiente.
+
+## Testes
+
+```bash
+cd backend
+./mvnw test                                    # sem chave e sem chamada externa
+
+cd frontend
+npx playwright install --with-deps chromium    # só na primeira vez
+npm run lint
+npm run build
+npm run e2e                                    # Playwright, com a API simulada via page.route()
+```
 
 ## CI
 
-`.github/workflows/ci.yml` roda em push e pull request para `main`: `npm ci`, lint, build, testes E2E do Playwright e o build da imagem Docker (sem publicar).
+`.github/workflows/frontend.yml` e `.github/workflows/backend.yml` rodam em push e pull request para `main`, cada um só quando a sua pasta (ou o próprio workflow) muda. O do frontend faz `npm ci`, lint, build, testes E2E e o build da imagem Docker; o do backend roda `./mvnw test` e o build da imagem. Nenhuma imagem é publicada.
 
-Mais detalhes (arquitetura, sistema visual, formato do JSON de exportação, checklist de QA) estão em [`guessme/README.md`](guessme/README.md).
+## Deploy
+
+`frontend/vercel.json` reescreve as rotas para o SPA. Na Vercel, use `frontend` como Root Directory e defina `VITE_API_BASE_URL` com a URL pública da API. O backend precisa liberar essa origem em `CORS_ALLOWED_ORIGINS`. O passo a passo para publicar a API está em [`backend/README.md`](backend/README.md).
+
+## Mais detalhes
+
+- [`backend/README.md`](backend/README.md): endpoints, contrato de sessão e de `verdict`, limites do jogo e deploy.
+- [`frontend/README.md`](frontend/README.md): arquitetura, sistema visual, formato do JSON de exportação e checklist de QA.
 
 ## Licença
 

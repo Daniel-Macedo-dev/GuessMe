@@ -1,16 +1,18 @@
-name: CI
+name: Frontend
 
 on:
   push:
     branches: [main]
+    paths: ['frontend/**', '.github/workflows/frontend.yml']
   pull_request:
     branches: [main]
+    paths: ['frontend/**', '.github/workflows/frontend.yml']
 
 permissions:
   contents: read
 
 jobs:
-  build:
+  frontend:
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -22,26 +24,26 @@ jobs:
         with:
           node-version: '22'
           cache: 'npm'
-          cache-dependency-path: guessme/package-lock.json
+          cache-dependency-path: frontend/package-lock.json
 
       - name: Install dependencies
-        working-directory: guessme
+        working-directory: frontend
         run: npm ci
 
       - name: Lint
-        working-directory: guessme
+        working-directory: frontend
         run: npm run lint
 
       - name: Build
-        working-directory: guessme
+        working-directory: frontend
         run: npm run build
 
       - name: Install Playwright browsers
-        working-directory: guessme
+        working-directory: frontend
         run: npx playwright install --with-deps chromium
 
       - name: E2E tests
-        working-directory: guessme
+        working-directory: frontend
         run: npm run e2e
 
       - name: Set up Docker Buildx
@@ -50,10 +52,10 @@ jobs:
       - name: Build Docker image
         uses: docker/build-push-action@v7
         with:
-          context: .
+          context: ./frontend
           push: false
           tags: guessme-frontend:ci
           build-args: |
             VITE_API_BASE_URL=http://localhost:8080
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
